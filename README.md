@@ -172,6 +172,9 @@ Excel文件必须包含以下列（列名必须完全匹配）：
 
 ## 联系和支持
 
-如有问题或建议，请联系开发团队：
-- 病历送报统计工具开发工程师
+如有问题或建议，请联系作者：
+- [![](https://komarev.com/ghpvc/?username=BNDou&&label=Views "To Github")](https://github.com/BNDou/)
 - 开发日期：2026年1月20日
+
+## 许可
+内部办公自动化脚本，如需外发请根据单位规范处理。
