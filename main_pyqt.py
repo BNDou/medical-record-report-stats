@@ -5,7 +5,7 @@ FilePath     : /medical-record-report-stats/main_pyqt.py
 Description  : PyQt5版本
 Author       : BNDou
 Date         : 2026-01-21 00:27:47
-LastEditTime : 2026-01-21 05:52:22
+LastEditTime : 2026-01-21 20:38:09
 '''
 import sys
 import os
@@ -739,153 +739,194 @@ class MedicalRecordStatisticsApp(QMainWindow):
             if not file_path:
                 return
             
-            # 准备数据：按科室汇总年度数据
-            dept_totals = {}
-            for row in year_data:
-                month, department, discharges, day1, day2, day3, day7 = row
-                
-                if department not in dept_totals:
-                    dept_totals[department] = {
-                        '出院人数': 0,
-                        '当日回收': 0,
-                        '二日回收': 0,
-                        '三日回收': 0,
-                        '七日回收': 0
-                    }
-                
-                dept_totals[department]['出院人数'] += discharges
-                dept_totals[department]['当日回收'] += day1
-                dept_totals[department]['二日回收'] += day2
-                dept_totals[department]['三日回收'] += day3
-                dept_totals[department]['七日回收'] += day7
-            
-            # 准备导出数据
-            export_data = []
-            
-            # 添加科室数据行
-            for department, totals in dept_totals.items():
-                discharges = totals['出院人数']
-                day1_count = totals['当日回收']
-                day2_count = totals['二日回收']
-                day3_count = totals['三日回收']
-                day7_count = totals['七日回收']
-                
-                # 计算回收率
-                day1_rate = (day1_count / discharges * 100) if discharges > 0 else 0
-                day2_rate = (day2_count / discharges * 100) if discharges > 0 else 0
-                day3_rate = (day3_count / discharges * 100) if discharges > 0 else 0
-                day7_rate = (day7_count / discharges * 100) if discharges > 0 else 0
-                
-                export_data.append([
-                    department,
-                    discharges,
-                    f"{day1_rate:.2f}%",
-                    f"{day2_rate:.2f}%",
-                    f"{day3_rate:.2f}%",
-                    f"{day7_rate:.2f}%"
-                ])
-            
-            # 添加总计行
-            if year_summary:
-                total_discharges = year_summary['总出院人数']
-                total_day1_rate = year_summary['当日回收率']
-                total_day2_rate = year_summary['二日回收率']
-                total_day3_rate = year_summary['三日回收率']
-                total_day7_rate = year_summary['七日回收率']
-                
-                export_data.append([
-                    "总计",
-                    total_discharges,
-                    f"{total_day1_rate:.2f}%",
-                    f"{total_day2_rate:.2f}%",
-                    f"{total_day3_rate:.2f}%",
-                    f"{total_day7_rate:.2f}%"
-                ])
-            
-            # 使用pandas创建Excel文件
             import pandas as pd
-            
-            # 创建DataFrame
-            df = pd.DataFrame(export_data, columns=[
-                '科室', '出院人数', '当日回收率', '二日回收率', '三日回收率', '七日回收率'
-            ])
-            
-            # 创建Excelwriter
             with pd.ExcelWriter(file_path, engine='openpyxl') as writer:
-                # 先写入列标题和数据（从第2行开始）
-                df.to_excel(writer, index=False, startrow=1)
-                
-                # 获取工作簿和工作表
+                dept_totals = {}
+                for row in year_data:
+                    month, department, discharges, day1, day2, day3, day7 = row
+                    if department not in dept_totals:
+                        dept_totals[department] = {'出院人数': 0, '当日回收': 0, '二日回收': 0, '三日回收': 0, '七日回收': 0}
+                    dept_totals[department]['出院人数'] += discharges
+                    dept_totals[department]['当日回收'] += day1
+                    dept_totals[department]['二日回收'] += day2
+                    dept_totals[department]['三日回收'] += day3
+                    dept_totals[department]['七日回收'] += day7
+                export_data = []
+                for department, totals in dept_totals.items():
+                    discharges = totals['出院人数']
+                    day1_count = totals['当日回收']
+                    day2_count = totals['二日回收']
+                    day3_count = totals['三日回收']
+                    day7_count = totals['七日回收']
+                    day1_rate = (day1_count / discharges * 100) if discharges > 0 else 0
+                    day2_rate = (day2_count / discharges * 100) if discharges > 0 else 0
+                    day3_rate = (day3_count / discharges * 100) if discharges > 0 else 0
+                    day7_rate = (day7_count / discharges * 100) if discharges > 0 else 0
+                    export_data.append([department, discharges, f"{day1_rate:.2f}%", f"{day2_rate:.2f}%", f"{day3_rate:.2f}%", f"{day7_rate:.2f}%"])
+                if year_summary:
+                    total_discharges = year_summary['总出院人数']
+                    total_day1_rate = year_summary['当日回收率']
+                    total_day2_rate = year_summary['二日回收率']
+                    total_day3_rate = year_summary['三日回收率']
+                    total_day7_rate = year_summary['七日回收率']
+                    export_data.append(["总计", total_discharges, f"{total_day1_rate:.2f}%", f"{total_day2_rate:.2f}%", f"{total_day3_rate:.2f}%", f"{total_day7_rate:.2f}%"])
+                df = pd.DataFrame(export_data, columns=['科室', '出院人数', '当日回收率', '二日回收率', '三日回收率', '七日回收率'])
+                df.to_excel(writer, index=False, startrow=1, sheet_name='全年汇总')
                 workbook = writer.book
-                worksheet = writer.sheets['Sheet1']
-                
-                # 导入样式库
-                from openpyxl.styles import Alignment, Font, PatternFill, Color
-                
-                # 在第1行添加合并的标题
+                worksheet = writer.sheets['全年汇总']
+                from openpyxl.styles import Alignment, Font, PatternFill
                 worksheet.merge_cells('A1:F1')
                 title_cell = worksheet['A1']
                 title_cell.value = f"{self.current_year}年出院病历报送情况"
-                
-                # 设置第1行标题样式：仿宋、20号、加粗、居中、行高34
                 title_cell.font = Font(name='仿宋', size=20, bold=True)
                 title_cell.alignment = Alignment(horizontal='center', vertical='center')
                 worksheet.row_dimensions[1].height = 34
-                
-                # 设置第2行列标题样式：宋体、12号、加粗、居中、行高22.5、背景色#D2D2D2
                 header_font = Font(name='宋体', size=12, bold=True)
                 header_fill = PatternFill(start_color='D2D2D2', end_color='D2D2D2', fill_type='solid')
                 header_alignment = Alignment(horizontal='center', vertical='center')
-                
-                for col_idx in range(1, 7):  # A-F列
+                for col_idx in range(1, 7):
                     cell = worksheet.cell(row=2, column=col_idx)
                     cell.font = header_font
                     cell.fill = header_fill
                     cell.alignment = header_alignment
                 worksheet.row_dimensions[2].height = 22.5
-                
-                # 设置数据行样式：宋体、12号、行高17
                 data_font = Font(name='宋体', size=12)
-                totals_font = Font(name='宋体', size=12, bold=True)  # 总计行加粗
+                totals_font = Font(name='宋体', size=12, bold=True)
                 data_alignment = Alignment(horizontal='center', vertical='center')
-                
-                # 从第3行开始是数据行
                 for row_idx in range(3, len(export_data) + 3):
                     worksheet.row_dimensions[row_idx].height = 17
-                    is_totals_row = (row_idx == len(export_data) + 2)  # 最后一行是总计
+                    is_totals_row = (row_idx == len(export_data) + 2)
                     row_font = totals_font if is_totals_row else data_font
-                    
-                    for col_idx in range(1, 7):  # A-F列
+                    for col_idx in range(1, 7):
                         cell = worksheet.cell(row=row_idx, column=col_idx)
                         cell.font = row_font
                         cell.alignment = data_alignment
-                
-                # 添加所有框线
                 from openpyxl.styles import Border, Side
-                thin_border = Border(
-                    left=Side(style='thin'),
-                    right=Side(style='thin'), 
-                    top=Side(style='thin'),
-                    bottom=Side(style='thin')
-                )
-                
-                # 为数据区域添加框线（从第2行到数据最后一行，第1行标题不显示框线）
+                thin_border = Border(left=Side(style='thin'), right=Side(style='thin'), top=Side(style='thin'), bottom=Side(style='thin'))
                 for row_idx in range(2, len(export_data) + 3):
-                    for col_idx in range(1, 7):  # A-F列
+                    for col_idx in range(1, 7):
                         cell = worksheet.cell(row=row_idx, column=col_idx)
                         cell.border = thin_border
-                
-                # 设置列宽
-                worksheet.column_dimensions['A'].width = 19  # 科室列宽18
-                worksheet.column_dimensions['B'].width = 11  # 出院人数列宽10
-                worksheet.column_dimensions['C'].width = 13  # 当日回收率列宽12
-                worksheet.column_dimensions['D'].width = 13  # 二日回收率列宽12
-                worksheet.column_dimensions['E'].width = 13  # 三日回收率列宽12
-                worksheet.column_dimensions['F'].width = 13  # 七日回收率列宽12
-            
+                worksheet.column_dimensions['A'].width = 19
+                worksheet.column_dimensions['B'].width = 11
+                worksheet.column_dimensions['C'].width = 13
+                worksheet.column_dimensions['D'].width = 13
+                worksheet.column_dimensions['E'].width = 13
+                worksheet.column_dimensions['F'].width = 13
+                quarters = [
+                    ('第一季度', {'01', '02', '03'}),
+                    ('第二季度', {'04', '05', '06'}),
+                    ('第三季度', {'07', '08', '09'}),
+                    ('第四季度', {'10', '11', '12'}),
+                ]
+                for q_name, q_months in quarters:
+                    q_dept = {}
+                    q_total_discharges = 0
+                    q_total_day1 = 0
+                    q_total_day2 = 0
+                    q_total_day3 = 0
+                    q_total_day7 = 0
+                    for row in year_data:
+                        month, department, discharges, day1, day2, day3, day7 = row
+                        if month in q_months:
+                            if department not in q_dept:
+                                q_dept[department] = {'出院人数': 0, '当日回收': 0, '二日回收': 0, '三日回收': 0, '七日回收': 0}
+                            q_dept[department]['出院人数'] += discharges
+                            q_dept[department]['当日回收'] += day1
+                            q_dept[department]['二日回收'] += day2
+                            q_dept[department]['三日回收'] += day3
+                            q_dept[department]['七日回收'] += day7
+                            q_total_discharges += discharges
+                            q_total_day1 += day1
+                            q_total_day2 += day2
+                            q_total_day3 += day3
+                            q_total_day7 += day7
+                    if not q_dept:
+                        continue
+                    q_export = []
+                    for department, totals in q_dept.items():
+                        discharges = totals['出院人数']
+                        day1_count = totals['当日回收']
+                        day2_count = totals['二日回收']
+                        day3_count = totals['三日回收']
+                        day7_count = totals['七日回收']
+                        day1_rate = (day1_count / discharges * 100) if discharges > 0 else 0
+                        day2_rate = (day2_count / discharges * 100) if discharges > 0 else 0
+                        day3_rate = (day3_count / discharges * 100) if discharges > 0 else 0
+                        day7_rate = (day7_count / discharges * 100) if discharges > 0 else 0
+                        q_export.append([department, discharges, f"{day1_rate:.2f}%", f"{day2_rate:.2f}%", f"{day3_rate:.2f}%", f"{day7_rate:.2f}%"])
+                    q_day1_rate = (q_total_day1 / q_total_discharges * 100) if q_total_discharges > 0 else 0
+                    q_day2_rate = (q_total_day2 / q_total_discharges * 100) if q_total_discharges > 0 else 0
+                    q_day3_rate = (q_total_day3 / q_total_discharges * 100) if q_total_discharges > 0 else 0
+                    q_day7_rate = (q_total_day7 / q_total_discharges * 100) if q_total_discharges > 0 else 0
+                    q_export.append(["总计", q_total_discharges, f"{q_day1_rate:.2f}%", f"{q_day2_rate:.2f}%", f"{q_day3_rate:.2f}%", f"{q_day7_rate:.2f}%"])
+                    q_df = pd.DataFrame(q_export, columns=['科室', '出院人数', '当日回收率', '二日回收率', '三日回收率', '七日回收率'])
+                    q_df.to_excel(writer, index=False, startrow=1, sheet_name=q_name)
+                    q_ws = writer.sheets[q_name]
+                    q_ws.merge_cells('A1:F1')
+                    t_cell = q_ws['A1']
+                    t_cell.value = f"{self.current_year}年{q_name}统计结果"
+                    t_cell.font = Font(name='仿宋', size=20, bold=True)
+                    t_cell.alignment = Alignment(horizontal='center', vertical='center')
+                    q_ws.row_dimensions[1].height = 34
+                    for col_idx in range(1, 7):
+                        cell = q_ws.cell(row=2, column=col_idx)
+                        cell.font = header_font
+                        cell.fill = header_fill
+                        cell.alignment = header_alignment
+                    q_ws.row_dimensions[2].height = 22.5
+                    for row_idx in range(3, len(q_export) + 3):
+                        q_ws.row_dimensions[row_idx].height = 17
+                        is_totals_row = (row_idx == len(q_export) + 2)
+                        row_font = totals_font if is_totals_row else data_font
+                        for col_idx in range(1, 7):
+                            cell = q_ws.cell(row=row_idx, column=col_idx)
+                            cell.font = row_font
+                            cell.alignment = data_alignment
+                    for row_idx in range(2, len(q_export) + 3):
+                        for col_idx in range(1, 7):
+                            cell = q_ws.cell(row=row_idx, column=col_idx)
+                            cell.border = thin_border
+                    q_ws.column_dimensions['A'].width = 19
+                    q_ws.column_dimensions['B'].width = 11
+                    q_ws.column_dimensions['C'].width = 13
+                    q_ws.column_dimensions['D'].width = 13
+                    q_ws.column_dimensions['E'].width = 13
+                    q_ws.column_dimensions['F'].width = 13
+                all_df = pd.DataFrame(year_data, columns=['月份', '科室', '出院人数', '当日回收', '二日回收', '三日回收', '七日回收'])
+                all_df.to_excel(writer, index=False, startrow=1, sheet_name='当年全部数据')
+                all_ws = writer.sheets['当年全部数据']
+                all_ws.merge_cells('A1:G1')
+                a_cell = all_ws['A1']
+                a_cell.value = f"{self.current_year}年全部数据"
+                a_cell.font = Font(name='仿宋', size=20, bold=True)
+                a_cell.alignment = Alignment(horizontal='center', vertical='center')
+                all_ws.row_dimensions[1].height = 34
+                for col_idx in range(1, 8):
+                    cell = all_ws.cell(row=2, column=col_idx)
+                    cell.font = header_font
+                    cell.fill = header_fill
+                    cell.alignment = header_alignment
+                all_ws.row_dimensions[2].height = 22.5
+                for row_idx in range(3, len(year_data) + 3):
+                    all_ws.row_dimensions[row_idx].height = 17
+                    for col_idx in range(1, 8):
+                        cell = all_ws.cell(row=row_idx, column=col_idx)
+                        cell.font = data_font
+                        cell.alignment = data_alignment
+                for row_idx in range(2, len(year_data) + 3):
+                    for col_idx in range(1, 8):
+                        cell = all_ws.cell(row=row_idx, column=col_idx)
+                        cell.border = thin_border
+                all_ws.column_dimensions['A'].width = 8
+                all_ws.column_dimensions['B'].width = 19
+                all_ws.column_dimensions['C'].width = 11
+                all_ws.column_dimensions['D'].width = 11
+                all_ws.column_dimensions['E'].width = 11
+                all_ws.column_dimensions['F'].width = 11
+                all_ws.column_dimensions['G'].width = 11
             self.show_info(f"导出成功！\n已保存到: {file_path}")
             self.set_status(f"已导出 {self.current_year} 年统计结果")
-            
         except Exception as e:
             self.show_error(f"导出失败: {str(e)}")
     
